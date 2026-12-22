@@ -1,0 +1,157 @@
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useAuth } from '../auth/AuthContext';
+import { FullScreenLoader } from '../components/common';
+import { colors, type } from '../theme';
+import { SignInScreen, ForgotPasswordScreen, SelectSchoolScreen, SelectRoleScreen, StartupOfflineScreen } from '../features/auth/AuthScreens';
+import { NotificationsScreen } from '../features/shared/NotificationsScreen';
+import { ProfileScreen, ChangePasswordScreen } from '../features/shared/ProfileScreens';
+import { MarkAttendanceScreen, LeaveReviewScreen } from '../features/teacher/AttendanceScreens';
+import { ClassDetailScreen, StudentDetailScreen } from '../features/teacher/ClassesScreens';
+import { HomeworkFormScreen, TeacherHomeworkDetailScreen } from '../features/teacher/TeacherHomeworkScreens';
+import { MarksEntryScreen, MarksExamsScreen, MarksSectionsScreen } from '../features/teacher/MarksScreens';
+import { TeacherTimetableScreen } from '../features/teacher/TeacherTimetableScreen';
+import { MyLeaveScreen } from '../features/staff/MyLeaveScreen';
+import { FamilyProvider } from '../features/family/FamilyContext';
+import { HomeworkDetailScreen, HomeworkListScreen } from '../features/student/HomeworkScreens';
+import { ExamScheduleScreen, ResultsScreen } from '../features/student/ResultsScreens';
+import { TimetableScreen } from '../features/student/TimetableScreen';
+import { PayScreen, ReceiptScreen } from '../features/parent/FeesScreens';
+import { LeaveScreen } from '../features/parent/LeaveScreen';
+import { ContactSchoolScreen } from '../features/shared/ContactSchoolScreen';
+import { AttendanceScreen } from '../features/student/AttendanceScreen';
+import { AnnouncementsScreen } from '../features/shared/AnnouncementsScreen';
+import { roleConfig, PROFILE_TAB } from './navigationConfig';
+
+const Stack = createNativeStackNavigator();
+const Tabs = createBottomTabNavigator();
+
+const navTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, primary: colors.accent, background: colors.background, card: colors.surface, text: colors.textPrimary, border: colors.border, notification: colors.danger },
+};
+
+/** Standard stack header: white bar, bold title, back action. */
+export const headerOptions = {
+  headerStyle: { backgroundColor: colors.surface },
+  headerTitleStyle: { ...type.sectionTitle, fontSize: 18, fontWeight: '700' },
+  headerTintColor: colors.primary,
+  headerShadowVisible: false,
+  contentStyle: { backgroundColor: colors.background },
+};
+
+/** Profile tab with the role's secondary destinations. */
+function ProfileTab(props) {
+  const auth = useAuth();
+  return <ProfileScreen {...props} links={roleConfig[auth.experience].links(auth).filter(Boolean)} />;
+}
+
+function RoleTabs() {
+  const auth = useAuth();
+  const tabs = roleConfig[auth.experience].tabs.filter((t) => t.show(auth));
+  return (
+    <Tabs.Navigator
+      screenOptions={({ route }) => {
+        const t = [...tabs, PROFILE_TAB].find((x) => x.name === route.name);
+        const Icon = t.icon;
+        return {
+          ...headerOptions,
+          title: t.title,
+          tabBarIcon: ({ color, focused }) => <Icon size={22} color={color} strokeWidth={focused ? 2.4 : 2} />,
+          tabBarActiveTintColor: colors.accent,
+          tabBarInactiveTintColor: colors.textSecondary,
+          tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+          tabBarStyle: { minHeight: 64, paddingTop: 6, borderTopColor: colors.border, backgroundColor: colors.surface },
+          tabBarItemStyle: { minHeight: 48 },
+          tabBarAccessibilityLabel: t.title,
+        };
+      }}
+    >
+      {tabs.map((t) => <Tabs.Screen key={t.name} name={t.name} component={t.component} options={{ ...(t.name === 'Home' ? { title: auth.tenant?.school?.name || 'Home', tabBarLabel: 'Home' } : null), ...t.options }} />)}
+      <Tabs.Screen name={PROFILE_TAB.name} component={ProfileTab} />
+    </Tabs.Navigator>
+  );
+}
+
+function RoleStack() {
+  const auth = useAuth();
+  const cfg = roleConfig[auth.experience];
+  const family = auth.experience === 'parent' || auth.experience === 'student';
+  const stack = (
+    <Stack.Navigator screenOptions={headerOptions}>
+      <Stack.Screen name="Main" component={RoleTabs} options={{ headerShown: false }} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} initialParams={{ routes: cfg.notificationRoutes }} />
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ title: 'Change password' }} />
+      <Stack.Screen name="Notices" component={AnnouncementsScreen} options={{ title: family ? 'Announcements' : 'Notices' }} />
+      {family && (
+        <>
+          <Stack.Screen name="ContactSchool" component={ContactSchoolScreen} options={{ title: 'Contact school' }} />
+          <Stack.Screen name="HomeworkDetail" component={HomeworkDetailScreen} options={{ title: 'Homework' }} />
+          <Stack.Screen name="ExamSchedule" component={ExamScheduleScreen} options={{ title: 'Exam schedule' }} />
+        </>
+      )}
+      {auth.experience === 'parent' && (
+        <>
+          <Stack.Screen name="Pay" component={PayScreen} options={{ title: 'Secure payment' }} />
+          <Stack.Screen name="Receipt" component={ReceiptScreen} options={{ title: 'Receipt' }} />
+          <Stack.Screen name="FamilyResults" component={ResultsScreen} options={{ title: 'Results' }} />
+          <Stack.Screen name="FamilyHomework" component={HomeworkListScreen} options={{ title: 'Homework' }} />
+          <Stack.Screen name="FamilyTimetable" component={TimetableScreen} options={{ title: 'Timetable' }} />
+          <Stack.Screen name="Leave" component={LeaveScreen} options={{ title: 'Leave requests' }} />
+        </>
+      )}
+      {auth.experience === 'student' && (
+        <Stack.Screen name="Attendance" component={AttendanceScreen} options={{ title: 'Attendance' }} />
+      )}
+      {auth.experience === 'teacher' && (
+        <>
+          <Stack.Screen name="MarkAttendance" component={MarkAttendanceScreen} options={({ route }) => ({ title: route.params?.title || 'Mark attendance' })} />
+          <Stack.Screen name="LeaveReview" component={LeaveReviewScreen} options={{ title: 'Student leave requests' }} />
+          <Stack.Screen name="ClassDetail" component={ClassDetailScreen} options={({ route }) => ({ title: route.params?.title || 'Class' })} />
+          <Stack.Screen name="StudentDetail" component={StudentDetailScreen} options={{ title: 'Student' }} />
+          <Stack.Screen name="TeacherHomeworkDetail" component={TeacherHomeworkDetailScreen} options={{ title: 'Homework' }} />
+          <Stack.Screen name="HomeworkForm" component={HomeworkFormScreen} options={({ route }) => ({ title: route.params?.id ? 'Edit homework' : 'Add homework' })} />
+          <Stack.Screen name="Marks" component={MarksExamsScreen} options={{ title: 'Marks entry' }} />
+          <Stack.Screen name="MarksSections" component={MarksSectionsScreen} options={({ route }) => ({ title: route.params?.title || 'Marks entry' })} />
+          <Stack.Screen name="MarksEntry" component={MarksEntryScreen} options={({ route }) => ({ title: route.params?.title || 'Enter marks' })} />
+          <Stack.Screen name="TeacherTimetable" component={TeacherTimetableScreen} options={{ title: 'My timetable' }} />
+        </>
+      )}
+      {(auth.experience === 'teacher' || auth.experience === 'staff') && <Stack.Screen name="MyLeave" component={MyLeaveScreen} options={{ title: 'My leave' }} />}
+    </Stack.Navigator>
+  );
+  return family ? <FamilyProvider>{stack}</FamilyProvider> : stack;
+}
+
+/**
+ * Splash → sign in → school → role → role navigation. Each step is decided from the server's
+ * session data; a stored role is only a preference.
+ */
+export default function AppNavigator() {
+  const auth = useAuth();
+  if (auth.status === 'loading') return <FullScreenLoader />;
+  if (auth.status === 'offline') return <StartupOfflineScreen />;
+  let content;
+  if (auth.status !== 'authenticated') {
+    content = (
+      <Stack.Navigator screenOptions={{ ...headerOptions, headerShown: false }}>
+        <Stack.Screen name="SignIn" component={SignInScreen} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+      </Stack.Navigator>
+    );
+  } else if (!auth.tenant) {
+    content = <Stack.Navigator screenOptions={{ headerShown: false }}><Stack.Screen name="SelectSchool" component={SelectSchoolScreen} /></Stack.Navigator>;
+  } else if (!auth.experienceReady) {
+    return <FullScreenLoader />;
+  } else if (!auth.experience) {
+    content = auth.experiences.length ? (
+      <Stack.Navigator screenOptions={{ headerShown: false }}><Stack.Screen name="SelectRole" component={SelectRoleScreen} /></Stack.Navigator>
+    ) : (
+      <Stack.Navigator screenOptions={{ headerShown: false }}><Stack.Screen name="SelectSchool" component={SelectSchoolScreen} /></Stack.Navigator>
+    );
+  } else {
+    content = <RoleStack key={`${auth.tenant.schoolId}:${auth.experience}`} />;
+  }
+  return <NavigationContainer theme={navTheme}>{content}</NavigationContainer>;
+}

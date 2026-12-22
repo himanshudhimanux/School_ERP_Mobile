@@ -1,5 +1,6 @@
 import * as Keychain from 'react-native-keychain';
 import { API_URL } from '../config';
+import { reportReachable } from '../services/connectivity';
 
 /**
  * API client for the mobile app.
@@ -48,8 +49,11 @@ export const setAccessToken = (t) => {
 
 async function rawFetch(url, options) {
   try {
-    return await fetch(url, options);
+    const res = await fetch(url, options);
+    reportReachable(true);
+    return res;
   } catch {
+    reportReachable(false);
     throw new ApiError(0, null);
   }
 }

@@ -12,7 +12,7 @@ export function useQuery(fn, deps = [], { enabled = true } = {}) {
 
   const run = useCallback(async (mode = 'load') => {
     const id = ++seq.current;
-    setState((s) => ({ ...s, loading: mode === 'load', refreshing: mode === 'refresh', error: null }));
+    setState((s) => ({ ...s, data: mode === 'reset' ? undefined : s.data, loading: mode !== 'refresh', refreshing: mode === 'refresh', error: null }));
     try {
       const data = await fnRef.current();
       if (id === seq.current) setState({ data, error: null, loading: false, refreshing: false });
@@ -22,12 +22,52 @@ export function useQuery(fn, deps = [], { enabled = true } = {}) {
   }, []);
 
   useEffect(() => {
-    if (enabled) run();
-    else setState((s) => ({ ...s, loading: false }));
+    // New inputs (e.g. another child): clear the old data instead of showing it while loading.
+    if (enabled) run('reset');
+    else setState((s) => ({ ...s, data: undefined, loading: false }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, enabled]);
 
   return { ...state, reload: () => run('load'), refresh: () => run('refresh'), setData: (data) => setState((s) => ({ ...s, data })) };
+}
+
+/**
+ * Server-paginated list (`fetchPage(page)` resolves to { items, meta }). Loads page 1, then
+ * `loadMore()` appends the next page until meta.totalPages is reached. Items are keyed by _id.
+ */
+export function usePagedQuery(fetchPage, deps = [], { enabled = true } = {}) {
+  const [state, setState] = useState({ items: [], meta: null, page: 0, loading: enabled, refreshing: false, loadingMore: false, error: null });
+  const seq = useRef(0);
+  const fnRef = useRef(fetchPage);
+  fnRef.current = fetchPage;
+
+  const load = useCallback(async (page, mode) => {
+    const id = ++seq.current;
+    setState((s) => ({ ...s, ...(mode === 'load' ? { items: [], meta: null, page: 0 } : null), error: null, loading: mode === 'load', refreshing: mode === 'refresh', loadingMore: mode === 'more' }));
+    try {
+      const r = await fnRef.current(page);
+      if (id !== seq.current) return;
+      setState((s) => ({ ...s, items: page === 1 ? r.items : [...s.items, ...r.items.filter((x) => !s.items.some((y) => y._id === x._id))], meta: r.meta, page, loading: false, refreshing: false, loadingMore: false }));
+    } catch (error) {
+      if (id === seq.current) setState((s) => ({ ...s, error, loading: false, refreshing: false, loadingMore: false }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (enabled) load(1, 'load');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, enabled]);
+
+  const hasMore = state.meta ? state.page < (state.meta.totalPages || 1) : false;
+  return {
+    ...state,
+    hasMore,
+    reload: () => load(1, 'refresh'),
+    loadMore: () => {
+      if (hasMore && !state.loadingMore && !state.loading) load(state.page + 1, 'more');
+    },
+    patch: (id, fields) => setState((s) => ({ ...s, items: s.items.map((x) => (x._id === id ? { ...x, ...fields } : x)), meta: s.meta && fields.readAt && s.meta.unread ? { ...s.meta, unread: s.meta.unread - 1 } : s.meta })),
+  };
 }
 
 /** Mutation with `pending` (blocks duplicate taps) and the last `error`. */
