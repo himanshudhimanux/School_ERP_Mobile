@@ -120,5 +120,5 @@ export const api = {
   post: async (path, body = {}) => (await request('POST', path, { body })).data,
   put: async (path, body = {}) => (await request('PUT', path, { body })).data,
   patch: async (path, body = {}) => (await request('PATCH', path, { body })).data,
-  del: async (path) => (await request('DELETE', path)).data,
+  del: async (path, body) => (await request('DELETE', path, body === undefined ? {} : { body })).data,
 };

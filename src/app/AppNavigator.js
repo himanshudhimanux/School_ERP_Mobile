@@ -1,4 +1,5 @@
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAuth } from '../auth/AuthContext';
@@ -24,11 +25,17 @@ import { AttendanceScreen } from '../features/student/AttendanceScreen';
 import { AnnouncementsScreen } from '../features/shared/AnnouncementsScreen';
 import { AdminDashboardScreen } from '../features/admin/AdminHomeScreens';
 import { CollectFeeScreen, PaymentsScreen } from '../features/admin/AdminFeeScreens';
-import { AdminStudentDetailScreen, StaffDetailScreen, StaffScreen } from '../features/admin/AdminPeopleScreens';
+import { AdminStudentDetailScreen, ParentDetailScreen, ParentsScreen, StaffDetailScreen, StaffScreen } from '../features/admin/AdminPeopleScreens';
+import { ReportsScreen } from '../features/admin/AdminReportsScreen';
 import { CalendarScreen, PayrollRunScreen, PayrollScreen, SubscriptionScreen } from '../features/admin/AdminOfficeScreens';
 import { roleConfig, PROFILE_TAB } from './navigationConfig';
+import { PushBanner } from './PushBanner';
+import { api } from '../api/client';
+import { listenForPush, registerPush } from '../services/push';
+import { pushTarget } from '../services/notificationRouting';
 
 const Stack = createNativeStackNavigator();
+const navigationRef = createNavigationContainerRef();
 const Tabs = createBottomTabNavigator();
 
 const navTheme = {
@@ -129,6 +136,9 @@ function RoleStack() {
           <Stack.Screen name="CollectFee" component={CollectFeeScreen} options={{ title: 'Collect fee' }} />
           <Stack.Screen name="Receipt" component={ReceiptScreen} options={{ title: 'Receipt' }} />
           <Stack.Screen name="AdminStudentDetail" component={AdminStudentDetailScreen} options={({ route }) => ({ title: route.params?.title || 'Student' })} />
+          <Stack.Screen name="Parents" component={ParentsScreen} options={{ title: 'Parents' }} />
+          <Stack.Screen name="ParentDetail" component={ParentDetailScreen} options={({ route }) => ({ title: route.params?.title || 'Parent' })} />
+          <Stack.Screen name="Reports" component={ReportsScreen} options={{ title: 'Reports and analytics' }} />
           <Stack.Screen name="Staff" component={StaffScreen} options={{ title: 'Teachers and staff' }} />
           <Stack.Screen name="StaffDetail" component={StaffDetailScreen} options={({ route }) => ({ title: route.params?.title || 'Staff member' })} />
           <Stack.Screen name="Calendar" component={CalendarScreen} options={{ title: 'Academic calendar' }} />
@@ -149,8 +159,60 @@ function RoleStack() {
  * Splash → sign in → school → role → role navigation. Each step is decided from the server's
  * session data; a stored role is only a preference.
  */
+/**
+ * Push notifications: register this device once per signed-in user, and open tapped
+ * notifications once the role's screens are mounted (a tap can arrive before sign-in finishes,
+ * so it waits). Messages arriving while the app is open show a banner instead.
+ */
+function usePush(auth) {
+  const [pending, setPending] = useState(null);
+  const [banner, setBanner] = useState(null);
+  const registeredFor = useRef(null);
+  const userId = auth.status === 'authenticated' ? auth.user?.id || auth.user?._id || auth.user?.email : null;
+
+  useEffect(() => {
+    if (!userId || registeredFor.current === userId) return;
+    registeredFor.current = userId;
+    registerPush();
+  }, [userId]);
+  useEffect(() => {
+    if (!userId) registeredFor.current = null;
+  }, [userId]);
+
+  useEffect(() => listenForPush({ onOpen: setPending, onForeground: setBanner }), []);
+
+  const ready = Boolean(auth.tenant && auth.experience && auth.experienceReady);
+  useEffect(() => {
+    if (!pending || !ready) return undefined;
+    let tries = 0;
+    let timer;
+    const go = () => {
+      const root = navigationRef.isReady() ? navigationRef.getRootState() : null;
+      if (!root?.routeNames?.includes('Main')) {
+        if (tries++ < 20) timer = setTimeout(go, 150);
+        return;
+      }
+      const t = pushTarget(pending, { schoolId: auth.tenant.schoolId, routes: roleConfig[auth.experience]?.notificationRoutes });
+      setPending(null);
+      if (!t) return;
+      api.post(`/portal/notifications/${t.notificationId}/read`).catch(() => {});
+      navigationRef.navigate(...t.navigate);
+    };
+    go();
+    return () => clearTimeout(timer);
+  }, [pending, ready, auth.tenant, auth.experience]);
+
+  const closeBanner = useCallback(() => setBanner(null), []);
+  const openBanner = useCallback(() => {
+    setPending(banner?.data || null);
+    setBanner(null);
+  }, [banner]);
+  return { banner: ready ? banner : null, closeBanner, openBanner };
+}
+
 export default function AppNavigator() {
   const auth = useAuth();
+  const push = usePush(auth);
   if (auth.status === 'loading') return <FullScreenLoader />;
   if (auth.status === 'offline') return <StartupOfflineScreen />;
   let content;
@@ -174,5 +236,10 @@ export default function AppNavigator() {
   } else {
     content = <RoleStack key={`${auth.tenant.schoolId}:${auth.experience}`} />;
   }
-  return <NavigationContainer theme={navTheme}>{content}</NavigationContainer>;
+  return (
+    <>
+      <NavigationContainer ref={navigationRef} theme={navTheme}>{content}</NavigationContainer>
+      <PushBanner message={push.banner} onOpen={push.openBanner} onClose={push.closeBanner} />
+    </>
+  );
 }

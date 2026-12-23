@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, clearTokens, refreshSession, saveRefreshToken, setAccessToken, setSessionLostHandler } from '../api/client';
+import { unregisterPush } from '../services/push';
 
 const AuthContext = createContext(null);
 const ADMIN = ['school_owner', 'school_admin', 'principal'];
@@ -86,6 +87,8 @@ export function AuthProvider({ children }) {
   );
 
   const logout = useCallback(async () => {
+    // While still signed in: stop push to this phone for this user.
+    await unregisterPush().catch(() => {});
     try {
       await api.post('/auth/logout');
     } catch {

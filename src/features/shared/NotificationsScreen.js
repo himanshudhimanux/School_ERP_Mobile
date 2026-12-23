@@ -6,13 +6,14 @@ import { useMutation, usePagedQuery } from '../../hooks';
 import { AppScreen, EmptyState, ErrorState, IconTile, SkeletonLoader, TextButton } from '../../components/common';
 import { colors, layout, radius, spacing, type } from '../../theme';
 import { dateTime, localYmd } from '../../utils/format';
+import { routeKeyOf } from '../../services/notificationRouting';
 
-/** Notification type → icon, tone and (for the current role) the screen it opens. */
+/** Notification type → icon and tone. The screen it opens comes from notificationRouting. */
 const KINDS = [
-  { prefix: 'attendance', icon: CalendarCheck, tone: 'danger', route: 'attendance' },
-  { prefix: 'fees', icon: IndianRupee, tone: 'warning', route: 'fees' },
-  { prefix: 'exam', icon: Award, tone: 'success', route: 'results' },
-  { prefix: 'announcement', icon: Megaphone, tone: 'info', route: 'notices' },
+  { prefix: 'attendance', icon: CalendarCheck, tone: 'danger' },
+  { prefix: 'fees', icon: IndianRupee, tone: 'warning' },
+  { prefix: 'exam', icon: Award, tone: 'success' },
+  { prefix: 'announcement', icon: Megaphone, tone: 'info' },
 ];
 const kindOf = (t) => KINDS.find((k) => String(t || '').startsWith(k.prefix)) || { icon: Bell, tone: 'primary' };
 
@@ -67,7 +68,7 @@ export function NotificationsScreen({ navigation, route }) {
 
   const open = (n) => {
     if (!n.readAt) readOne.mutate(n._id).then(() => q.patch(n._id, { readAt: new Date().toISOString() })).catch(() => {});
-    const target = routes[kindOf(n.type).route]; // [routeName, params]
+    const target = routes[routeKeyOf(n.type)]; // [routeName, params]
     if (target) navigation.navigate(...target);
   };
 
