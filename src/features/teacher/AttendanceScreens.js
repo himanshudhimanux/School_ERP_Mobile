@@ -42,7 +42,7 @@ export function TeacherAttendanceScreen({ navigation }) {
                 </Text>
               ) : null}
               {sections.length === 0 ? (
-                <InfoCard><EmptyState compact icon={CalendarCheck} title="No classes to mark" message="Classes you teach with enrolled students appear here." /></InfoCard>
+                <InfoCard><EmptyState compact icon={CalendarCheck} title="No classes to mark" message="Classes with enrolled students appear here." /></InfoCard>
               ) : (
                 <InfoCard padded={false} style={{ paddingHorizontal: layout.cardPadding }}>
                   {sections.map((s, i) => (

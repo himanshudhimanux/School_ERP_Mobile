@@ -32,3 +32,17 @@ export const addDaysYmd = (ymd, n) => {
 export const weekdayOf = (ymd) => DAYS[new Date(`${ymd}T12:00:00`).getDay()];
 export const pct = (v) => (v === null || v === undefined ? '—' : `${Number(v).toFixed(1).replace(/\.0$/, '')}%`);
 export const titleCase = (s) => (s ? String(s).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '');
+/** 'YYYY-MM' → 'Dec 2026'. */
+export const monthLabel = (ym) => {
+  const [y, m] = String(ym || '').split('-').map(Number);
+  return y && m ? `${MONTHS[m - 1]} ${y}` : ym || '—';
+};
+/** Date range of date-only values: '05 Jan 2027' or '05 Jan 2027 – 09 Jan 2027'. */
+export const dateRange = (from, to) => (!to || date(from) === date(to) ? date(from) : `${date(from)} – ${date(to)}`);
+/** Text such as "1,500" or "1500.50" → paise, or null when it is not a valid amount. */
+export function toMinor(value) {
+  const s = String(value ?? '').replace(/,/g, '').trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  return Math.round(Number(s) * 100);
+}
+export const fromMinor = (minor) => (minor === null || minor === undefined ? '' : (minor / 100).toFixed(2).replace(/\.00$/, ''));

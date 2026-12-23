@@ -3,18 +3,22 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, clearTokens, refreshSession, saveRefreshToken, setAccessToken, setSessionLostHandler } from '../api/client';
 
 const AuthContext = createContext(null);
-const OFFICE = ['school_owner', 'school_admin', 'principal', 'accountant', 'staff'];
+const ADMIN = ['school_owner', 'school_admin', 'principal'];
+const OFFICE = ['accountant', 'staff'];
 const ROLE_KEY = 'school-erp:role';
 
 /**
- * The app experiences a membership can open, from the server's roles. A teacher who is also a
- * parent gets both; office roles without teaching get the short staff summary.
+ * The app experiences a membership can open, from the server's roles. Owners, admins and
+ * principals get the administrator app; a teacher who is also a parent gets both; other office
+ * roles without teaching get the short staff summary.
  */
 export function experiencesFor(tenant) {
   const roles = tenant?.roles || [];
   const list = [];
+  const admin = roles.some((r) => ADMIN.includes(r));
+  if (admin) list.push('admin');
   if (roles.includes('teacher')) list.push('teacher');
-  else if (roles.some((r) => OFFICE.includes(r)) || (tenant?.customRoles?.length ?? 0) > 0) list.push('staff');
+  else if (!admin && (roles.some((r) => OFFICE.includes(r)) || (tenant?.customRoles?.length ?? 0) > 0)) list.push('staff');
   if (roles.includes('parent')) list.push('parent');
   if (roles.includes('student')) list.push('student');
   return list;

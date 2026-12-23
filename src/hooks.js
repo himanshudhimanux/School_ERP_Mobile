@@ -94,3 +94,13 @@ export function useMutation(fn) {
   );
   return { ...state, mutate, reset: () => setState({ pending: false, error: null }) };
 }
+
+/** The value after it has stopped changing for `ms` (search fields). */
+export function useDebounced(value, ms = 350) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}

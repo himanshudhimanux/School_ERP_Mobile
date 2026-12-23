@@ -291,8 +291,10 @@ export function PayScreen({ route, navigation }) {
 /** Receipt as recorded by the school (opened from history, or right after a verified payment). */
 export function ReceiptScreen({ route }) {
   const auth = useAuth();
-  const { paymentId, receipt, justPaid } = route.params;
-  const q = useQuery(() => (receipt ? Promise.resolve(receipt) : api.get(`/portal/fees/payments/${paymentId}/receipt`)), [paymentId]);
+  const { paymentId, receipt, justPaid, staff, replayed } = route.params;
+  // Staff (fee desk) read any receipt; families only their own children's, through the portal.
+  const path = staff ? `/fees/payments/${paymentId}/receipt` : `/portal/fees/payments/${paymentId}/receipt`;
+  const q = useQuery(() => (receipt ? Promise.resolve(receipt) : api.get(path)), [paymentId]);
   const c = auth.currency;
   return (
     <AppScreen>
@@ -304,8 +306,8 @@ export function ReceiptScreen({ route }) {
                 <View style={styles.row}>
                   <CircleCheck size={28} color={colors.success} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[type.cardTitle, { color: colors.success }]}>Payment successful</Text>
-                    <Text style={type.bodySmall}>The school has confirmed and recorded your payment.</Text>
+                    <Text style={[type.cardTitle, { color: colors.success }]}>{staff ? (replayed ? 'Already recorded' : 'Payment recorded') : 'Payment successful'}</Text>
+                    <Text style={type.bodySmall}>{staff ? (replayed ? 'This payment was recorded earlier; no second payment was made.' : `Receipt ${r.receiptNo} has been issued.`) : 'The school has confirmed and recorded your payment.'}</Text>
                   </View>
                 </View>
               </InfoCard>

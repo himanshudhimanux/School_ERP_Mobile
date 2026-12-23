@@ -22,6 +22,10 @@ import { LeaveScreen } from '../features/parent/LeaveScreen';
 import { ContactSchoolScreen } from '../features/shared/ContactSchoolScreen';
 import { AttendanceScreen } from '../features/student/AttendanceScreen';
 import { AnnouncementsScreen } from '../features/shared/AnnouncementsScreen';
+import { AdminDashboardScreen } from '../features/admin/AdminHomeScreens';
+import { CollectFeeScreen, PaymentsScreen } from '../features/admin/AdminFeeScreens';
+import { AdminStudentDetailScreen, StaffDetailScreen, StaffScreen } from '../features/admin/AdminPeopleScreens';
+import { CalendarScreen, PayrollRunScreen, PayrollScreen, SubscriptionScreen } from '../features/admin/AdminOfficeScreens';
 import { roleConfig, PROFILE_TAB } from './navigationConfig';
 
 const Stack = createNativeStackNavigator();
@@ -118,7 +122,24 @@ function RoleStack() {
           <Stack.Screen name="TeacherTimetable" component={TeacherTimetableScreen} options={{ title: 'My timetable' }} />
         </>
       )}
-      {(auth.experience === 'teacher' || auth.experience === 'staff') && <Stack.Screen name="MyLeave" component={MyLeaveScreen} options={{ title: 'My leave' }} />}
+      {auth.experience === 'admin' && (
+        <>
+          <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} options={{ title: 'Dashboard' }} />
+          <Stack.Screen name="Payments" component={PaymentsScreen} options={{ title: 'Payments' }} />
+          <Stack.Screen name="CollectFee" component={CollectFeeScreen} options={{ title: 'Collect fee' }} />
+          <Stack.Screen name="Receipt" component={ReceiptScreen} options={{ title: 'Receipt' }} />
+          <Stack.Screen name="AdminStudentDetail" component={AdminStudentDetailScreen} options={({ route }) => ({ title: route.params?.title || 'Student' })} />
+          <Stack.Screen name="Staff" component={StaffScreen} options={{ title: 'Teachers and staff' }} />
+          <Stack.Screen name="StaffDetail" component={StaffDetailScreen} options={({ route }) => ({ title: route.params?.title || 'Staff member' })} />
+          <Stack.Screen name="Calendar" component={CalendarScreen} options={{ title: 'Academic calendar' }} />
+          <Stack.Screen name="Payroll" component={PayrollScreen} options={{ title: 'HR payroll' }} />
+          <Stack.Screen name="PayrollRun" component={PayrollRunScreen} options={({ route }) => ({ title: route.params?.title || 'Payroll' })} />
+          <Stack.Screen name="Subscription" component={SubscriptionScreen} options={{ title: 'Subscription' }} />
+          <Stack.Screen name="MarkAttendance" component={MarkAttendanceScreen} options={({ route }) => ({ title: route.params?.title || 'Mark attendance' })} />
+          <Stack.Screen name="LeaveReview" component={LeaveReviewScreen} options={{ title: 'Student leave requests' }} />
+        </>
+      )}
+      {(auth.experience === 'teacher' || auth.experience === 'staff' || auth.experience === 'admin') && <Stack.Screen name="MyLeave" component={MyLeaveScreen} options={{ title: 'My leave' }} />}
     </Stack.Navigator>
   );
   return family ? <FamilyProvider>{stack}</FamilyProvider> : stack;

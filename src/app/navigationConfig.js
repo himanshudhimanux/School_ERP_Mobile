@@ -1,9 +1,13 @@
-import { Home, CalendarDays, CalendarCheck, Award, User, Wallet, Megaphone, ClipboardList, ClipboardCheck, Plane, BookOpenCheck, School, Phone, Users } from 'lucide-react-native';
+import { Home, GraduationCap, LayoutDashboard, CalendarDays, CalendarCheck, Award, User, Wallet, Megaphone, ClipboardList, ClipboardCheck, Plane, BookOpenCheck, School, Phone, Users } from 'lucide-react-native';
 import { TeacherHomeScreen } from '../features/teacher/TeacherHomeScreen';
 import { ClassesScreen } from '../features/teacher/ClassesScreens';
 import { TeacherAttendanceScreen } from '../features/teacher/AttendanceScreens';
 import { TeacherHomeworkScreen } from '../features/teacher/TeacherHomeworkScreens';
 import { StaffHomeScreen } from '../features/staff/StaffHomeScreen';
+import { AdminHomeScreen } from '../features/admin/AdminHomeScreens';
+import { FeeDashboardScreen } from '../features/admin/AdminFeeScreens';
+import { StudentsScreen } from '../features/admin/AdminPeopleScreens';
+import { ADMIN_MENU } from '../features/admin/menu';
 import { StudentHomeScreen } from '../features/student/StudentHomeScreen';
 import { TimetableScreen } from '../features/student/TimetableScreen';
 import { HomeworkListScreen } from '../features/student/HomeworkScreens';
@@ -24,6 +28,22 @@ const tab = (name, title, icon, component, show = () => true, options) => ({ nam
 const OWN_HEADER = { headerShown: false };
 
 export const roleConfig = {
+  admin: {
+    // Home holds the full admin menu; the most used areas are also tabs.
+    tabs: [
+      tab('Home', 'Home', Home, AdminHomeScreen, undefined, OWN_HEADER),
+      tab('Fees', 'Fee dashboard', Wallet, FeeDashboardScreen, (a) => a.can('fees.read')),
+      tab('Attendance', 'Attendance', CalendarCheck, TeacherAttendanceScreen, (a) => a.canAny('attendance.update', 'attendance.reports')),
+      tab('Students', 'Students', GraduationCap, StudentsScreen, (a) => a.can('students.read')),
+    ],
+    links: (a) => [
+      ...ADMIN_MENU.filter((m) => !['Fees', 'Attendance', 'Students'].includes(m.route) && m.show(a)).map((m) => ({ label: m.label, icon: m.key === 'dashboard' ? LayoutDashboard : m.icon, route: m.route })),
+      a.canAny('attendance.update', 'attendance.reports') && { label: 'Student leave requests', icon: ClipboardList, route: 'LeaveReview' },
+      a.can('communication.read') && { label: 'Notices', icon: Megaphone, route: 'Notices' },
+      a.can('hr.self') && { label: 'My leave', icon: Plane, route: 'MyLeave' },
+    ],
+    notificationRoutes: { notices: ['Notices'], fees: ['Main', { screen: 'Fees' }], attendance: ['Main', { screen: 'Attendance' }] },
+  },
   student: {
     tabs: [
       tab('Home', 'Home', Home, StudentHomeScreen, undefined, OWN_HEADER),

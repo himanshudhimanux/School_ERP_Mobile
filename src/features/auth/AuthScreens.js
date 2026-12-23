@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { GraduationCap, Users, BookOpen, Briefcase, ChevronRight, School, MailCheck, WifiOff } from 'lucide-react-native';
+import { GraduationCap, Users, BookOpen, Briefcase, LayoutDashboard, ChevronRight, School, MailCheck, WifiOff } from 'lucide-react-native';
 import { useAuth } from '../../auth/AuthContext';
 import { api } from '../../api/client';
 import { useMutation } from '../../hooks';
@@ -166,6 +166,7 @@ export function SelectSchoolScreen() {
 }
 
 export const ROLE_INFO = {
+  admin: { icon: LayoutDashboard, title: 'Administrator', description: 'Dashboard, fees, attendance, students, staff and payroll' },
   teacher: { icon: BookOpen, title: 'Teacher', description: 'Your classes, attendance, homework and timetable' },
   parent: { icon: Users, title: 'Parent', description: 'Your children’s attendance, fees, results and notices' },
   student: { icon: GraduationCap, title: 'Student', description: 'Your timetable, homework, results and attendance' },
