@@ -276,3 +276,95 @@ const styles = StyleSheet.create({
   fieldBorder: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
   actions: { flexDirection: 'row', gap: spacing.sm, marginBottom: layout.cardGap },
 });
+
+const PARENT_FILTERS = [
+  { value: 'all', label: 'All' },
+  { value: 'true', label: 'App login' },
+  { value: 'false', label: 'No app login' },
+];
+
+/** Parents and guardians with their children; search covers name, phone and email. */
+export function ParentsScreen({ navigation }) {
+  const [portal, setPortal] = useState('all');
+  const [search, setSearch] = useState('');
+  const s = useDebounced(search.trim());
+  const q = usePagedQuery((page) => api.list('/parents', { search: s || undefined, hasPortal: portal === 'all' ? undefined : portal, page, limit: 30 }), [portal, s]);
+  return (
+    <AppScreen scroll={false}>
+      <SearchInput value={search} onChangeText={setSearch} placeholder="Name, phone or email" />
+      <FilterChips options={PARENT_FILTERS} value={portal} onChange={setPortal} accessibilityLabel="App login" />
+      <PagedList
+        q={q}
+        empty={<EmptyState icon={Users} title="No parents found" message={s ? 'Try another name or phone number.' : 'No parents match this filter.'} />}
+        renderItem={(g) => (
+          <ListRow
+            leading={<ProfileAvatar name={g.name} size={40} />}
+            title={g.name}
+            subtitle={`${g.phone || '—'}${g.children?.length ? `\n${g.children.map((ch) => `${ch.name}${ch.classSection ? ` (${ch.classSection})` : ''}`).join(', ')}` : '\nNo children linked'}`}
+            trailing={g.portal?.enabled ? <StatusChip tone="success" label="App" /> : null}
+            last
+            onPress={() => navigation.navigate('ParentDetail', { id: g._id, title: g.name })}
+          />
+        )}
+      />
+    </AppScreen>
+  );
+}
+
+/** One parent: contact details, app login status and linked children. */
+export function ParentDetailScreen({ route, navigation }) {
+  const auth = useAuth();
+  const { id } = route.params;
+  const q = useQuery(() => api.get(`/parents/${id}`), [id]);
+  return (
+    <AppScreen onRefresh={q.refresh} refreshing={q.refreshing}>
+      <QueryBoundary query={q}>
+        {(g) => (
+          <>
+            <InfoCard style={styles.head}>
+              <ProfileAvatar name={g.name} size={56} />
+              <View style={{ flex: 1 }}>
+                <Text style={type.sectionTitle}>{g.name}</Text>
+                <Text style={type.bodySmall}>{[g.occupation, g.phone].filter(Boolean).join(' · ')}</Text>
+              </View>
+            </InfoCard>
+            <View style={styles.actions}>
+              {g.phone ? <AppButton small variant="secondary" icon={Phone} title="Call" onPress={() => call(g.phone)} style={{ flex: 1 }} /> : null}
+              {g.email ? <AppButton small variant="secondary" icon={Mail} title="Email" onPress={() => Linking.openURL(`mailto:${g.email}`)} style={{ flex: 1 }} /> : null}
+            </View>
+
+            <SectionHeader title="Details" />
+            <InfoCard>
+              <Field label="Phone" value={g.phone} />
+              <Field label="Other phone" value={g.alternatePhone} />
+              <Field label="Email" value={g.email} />
+              <Field label="Occupation" value={g.occupation} />
+              <Field label="Address" value={g.address} />
+              <Field label="App login" value={g.portal?.enabled ? `Enabled${g.portal.email ? ` · ${g.portal.email}` : ''}` : 'Not set up'} />
+              <Field label="Last app sign-in" value={g.portal?.lastLoginAt ? date(g.portal.lastLoginAt) : null} last />
+            </InfoCard>
+
+            <SectionHeader title="Children" />
+            {g.children?.length ? (
+              <Card>
+                {g.children.map((ch, i) => (
+                  <ListRow
+                    key={String(ch.studentId)}
+                    leading={<ProfileAvatar name={ch.name} size={40} />}
+                    title={ch.name}
+                    subtitle={[titleCase(ch.relation), ch.classSection || 'Not in a class', ch.admissionNo, ch.isPrimary ? 'Primary contact' : null].filter(Boolean).join(' · ')}
+                    trailing={ch.status !== 'active' ? <StatusChip status={ch.status} /> : null}
+                    last={i === g.children.length - 1}
+                    onPress={auth.can('students.read') ? () => navigation.navigate('AdminStudentDetail', { id: String(ch.studentId), title: ch.name }) : undefined}
+                  />
+                ))}
+              </Card>
+            ) : (
+              <InfoCard><EmptyState compact icon={GraduationCap} title="No children linked" message="Link this parent to a student from the web app." /></InfoCard>
+            )}
+          </>
+        )}
+      </QueryBoundary>
+    </AppScreen>
+  );
+}

@@ -26,13 +26,13 @@ describe('experiencesFor', () => {
 });
 
 describe('adminMenu', () => {
-  it('lists the ten areas in order when every permission is held', () => {
-    const all = authWith(['fees.read', 'fees.collect', 'attendance.update', 'students.read', 'staff.read', 'calendar.read', 'hr.payroll', 'subscription.read']);
-    expect(adminMenu(all).map((m) => m.label)).toEqual(['Dashboard', 'Fee dashboard', 'Attendance', 'Payments', 'Collect fee', 'Students', 'Teachers and staff', 'Academic calendar', 'HR payroll', 'Subscription']);
+  it('lists every area in order when every permission is held', () => {
+    const all = authWith(['fees.read', 'fees.collect', 'attendance.update', 'students.read', 'parents.read', 'staff.read', 'calendar.read', 'hr.payroll', 'reports.read', 'subscription.read']);
+    expect(adminMenu(all).map((m) => m.label)).toEqual(['Dashboard', 'Fee dashboard', 'Attendance', 'Payments', 'Collect fee', 'Students', 'Parents', 'Teachers and staff', 'Academic calendar', 'HR payroll', 'Reports and analytics', 'Subscription']);
   });
   it('hides areas the member cannot use (a principal has no fee collection, payroll or subscription)', () => {
-    const principal = authWith(['fees.read', 'attendance.update', 'students.read', 'staff.read', 'calendar.read', 'hr.read']);
-    expect(adminMenu(principal).map((m) => m.key)).toEqual(['dashboard', 'fees', 'attendance', 'payments', 'students', 'staff', 'calendar']);
+    const principal = authWith(['fees.read', 'attendance.update', 'students.read', 'parents.read', 'staff.read', 'calendar.read', 'hr.read', 'reports.read']);
+    expect(adminMenu(principal).map((m) => m.key)).toEqual(['dashboard', 'fees', 'attendance', 'payments', 'students', 'parents', 'staff', 'calendar', 'reports']);
   });
 });
 
