@@ -84,7 +84,7 @@ android {
 
     namespace "com.schoolerp"
     defaultConfig {
-        applicationId "com.schoolerp"
+        applicationId "com.quantumproschool"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

@@ -65,7 +65,7 @@ The app registers for push after sign-in (asking for permission on Android 13 an
 
 Push is off until Firebase is set up. Without it the app builds and runs normally.
 
-1. In the [Firebase console](https://console.firebase.google.com), create a project and add an **Android app** with the package name `com.schoolerp` (the `applicationId` in `android/app/build.gradle`).
+1. In the [Firebase console](https://console.firebase.google.com), create a project and add an **Android app** with the package name `com.quantumproschool` (the `applicationId` in `android/app/build.gradle`; the code namespace stays `com.schoolerp`).
 2. Download **google-services.json** and save it as `android/app/google-services.json`. This app config is not a secret and can be committed.
 3. In Project settings → Service accounts, generate a **private key**. Give it to the backend through `FCM_SERVICE_ACCOUNT` in the server's `.env` (file path, JSON or base64). This key is a secret: never commit it.
 4. Rebuild the app (`npx react-native run-android`). Native changes need a new build, not only a Metro reload.
